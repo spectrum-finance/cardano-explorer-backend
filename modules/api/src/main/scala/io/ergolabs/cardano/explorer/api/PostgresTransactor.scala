@@ -31,6 +31,7 @@ object PostgresTransactor {
     xa.configure { c =>
       Sync[F].delay {
         c.setAutoCommit(false)
+        c.setConnectionTimeout(config.connectionTimeout.toMillis)
         c.setPoolName(name)
         c.setMaxLifetime(600000)
         c.setIdleTimeout(30000)

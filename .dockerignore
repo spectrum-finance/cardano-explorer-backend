@@ -1,0 +1,13 @@
+**
+!build.sbt
+!project/
+!project/*.scala
+!project/*.sbt
+!project/build.properties
+!project/repositories
+!modules/
+!modules/*/
+!modules/*/src/
+!modules/*/src/**
+**/target/
+**/env.conf

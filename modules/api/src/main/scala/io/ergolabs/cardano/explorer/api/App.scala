@@ -7,6 +7,7 @@ import io.ergolabs.cardano.explorer.api.graphite.{GraphiteClient, Metrics, Metri
 import io.ergolabs.cardano.explorer.api.v1.services.{Assets, Blocks, NetworkParamsService, Outputs, Transactions}
 import io.ergolabs.cardano.explorer.core.db.repositories.RepoBundle
 import org.http4s.server.Server
+import pureconfig.generic.auto._
 import sttp.tapir.server.http4s.Http4sServerOptions
 import tofu.doobie.log.EmbeddableLogHandler
 import tofu.doobie.transactor.Txr

@@ -1,7 +1,6 @@
 package io.ergolabs.cardano.explorer.api.configs
 
 import cats.effect.{Blocker, ContextShift, Sync}
-import pureconfig.module.catseffect.syntax._
 import pureconfig.{ConfigReader, ConfigSource}
 
 import scala.reflect.ClassTag
@@ -12,8 +11,7 @@ trait ConfigBundleCompanion[T] {
     r: ConfigReader[T],
     ct: ClassTag[T]
   ): F[T] =
-    pathOpt
-      .map(ConfigSource.file)
-      .getOrElse(ConfigSource.default)
-      .loadF[F, T](blocker)
+    blocker.blockOn(Sync[F].delay {
+      pathOpt.map(ConfigSource.file).getOrElse(ConfigSource.default).loadOrThrow[T]
+    })
 }
