@@ -8,8 +8,8 @@ import io.ergolabs.cardano.explorer.core.db.models.Redeemer
 
 final class RedeemerSql(implicit lh: LogHandler) {
 
-  def getByTxId(txId: Long): Query0[Redeemer] =
-    sql"""
+  private val select =
+    fr"""
          |select
          |  r.id,
          |  r.tx_id,
@@ -19,30 +19,18 @@ final class RedeemerSql(implicit lh: LogHandler) {
          |  r.purpose,
          |  r.index,
          |  encode(r.script_hash, 'hex'),
-         |  rd.value,
+         |  rd.value::text,
          |  encode(rd.bytes, 'hex')
          |from redeemer r
          |left join redeemer_data rd on rd.id = r.redeemer_data_id
-         |where r.tx_id = $txId
-         |""".stripMargin.query
+         |""".stripMargin
 
-  def getByTxIds(txIds: NonEmptyList[Long]): Query0[Redeemer] = {
-    val q =
-      sql"""
-           |select
-           |  r.id,
-           |  r.tx_id,
-           |  r.unit_mem,
-           |  r.unit_steps,
-           |  r.fee,
-           |  r.purpose,
-           |  r.index,
-           |  encode(r.script_hash, 'hex'),
-           |  rd.value,
-           |  encode(rd.bytes, 'hex')
-           |from redeemer r
-           |left join redeemer_data rd on rd.id = r.redeemer_data_id
-           |""".stripMargin
-    (q ++ Fragments.in(fr"where r.tx_id", txIds)).query
-  }
+  def getByTxId(txId: Long): Query0[Redeemer] =
+    (select ++ fr"where r.tx_id = $txId").query
+
+  def getByTxIds(txIds: NonEmptyList[Long]): Query0[Redeemer] =
+    (select ++ Fragments.in(fr"where r.tx_id", txIds)).query
+
+  def getByIds(ids: NonEmptyList[Long]): Query0[Redeemer] =
+    (select ++ Fragments.in(fr"where r.id", ids)).query
 }

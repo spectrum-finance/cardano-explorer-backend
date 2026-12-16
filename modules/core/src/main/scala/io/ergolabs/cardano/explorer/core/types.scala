@@ -188,8 +188,8 @@ object types {
 
   @derive(loggable, encoder, decoder)
   @newtype case class AssetRef private[types] (value: String) {
-    def policyId: PolicyId = PolicyId.fromStringUnsafe(value.split(AssetRef.RefSeparator)(0))
-    def name: Asset32      = Asset32.fromStringUnsafe(value.split(AssetRef.RefSeparator)(1))
+    def policyId: PolicyId = PolicyId.fromStringUnsafe(value.split("[.]", 2)(0))
+    def name: Asset32      = Asset32.fromStringUnsafe(value.split("[.]", 2).lift(1).getOrElse(""))
   }
 
   object AssetRef {
@@ -211,7 +211,7 @@ object types {
 
     def unapply(ref: AssetRef): Option[(PolicyId, Asset32)] =
       Try {
-        val Array(hash, name) = ref.value.split(RefSeparator)
+        val Array(hash, name) = ref.value.split("[.]", 2)
         PolicyId.fromStringUnsafe(hash) -> Asset32.fromStringUnsafe(name)
       }.toOption
   }

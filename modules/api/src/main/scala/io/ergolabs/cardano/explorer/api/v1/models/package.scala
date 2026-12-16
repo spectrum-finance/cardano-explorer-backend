@@ -7,7 +7,8 @@ import io.ergolabs.cardano.explorer.core.types.{Asset32, PolicyId}
 import io.estatico.newtype.macros.newtype
 import sttp.tapir.Schema
 import cats.syntax.option._
-import java.text.SimpleDateFormat
+import java.time.{LocalDateTime, ZoneOffset}
+import java.time.format.DateTimeFormatter
 
 package object models {
 
@@ -34,12 +35,10 @@ package object models {
 
   object SystemStart {
 
-    def fromExplorer(str: String): SystemStart = {
-      val formatterFrom = new SimpleDateFormat("yyyy-MM-dd hh:mm:ss")
-      val parsedDate    = formatterFrom.parse(str)
-      val formatterTo   = new SimpleDateFormat("yyyy-MM-dd'T'hh:mm:ssZ")
-      SystemStart(formatterTo.format(parsedDate))
-    }
+    private val format = DateTimeFormatter.ofPattern("yyyy-MM-dd'T'HH:mm:ssZ")
+
+    def fromExplorer(str: String): SystemStart =
+      SystemStart(LocalDateTime.parse(str.replace(' ', 'T')).atOffset(ZoneOffset.UTC).format(format))
 
     implicit val encoder: Encoder[SystemStart] = deriving
     implicit val decoder: Decoder[SystemStart] = deriving

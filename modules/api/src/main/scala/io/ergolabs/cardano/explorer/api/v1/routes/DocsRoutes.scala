@@ -1,7 +1,7 @@
 package io.ergolabs.cardano.explorer.api.v1.routes
 
 import cats.effect.{Concurrent, ContextShift, Sync, Timer}
-import io.ergolabs.cardano.explorer.api.v1.endpoints.{AssetsEndpoints, BlocksEndpoints, DocsEndpoints, OutputsEndpoints, TransactionsEndpoints}
+import io.ergolabs.cardano.explorer.api.v1.endpoints.{AssetsEndpoints, BlocksEndpoints, NetworkParamsEndpoints, DocsEndpoints, OutputsEndpoints, TransactionsEndpoints}
 import sttp.tapir.apispec.Tag
 import cats.syntax.semigroupk._
 import cats.syntax.option._
@@ -32,7 +32,7 @@ final class DocsRoutes[F[_]: Concurrent: ContextShift: Timer](config: RequestCon
 
   private def allEndpoints =
     AssetsEndpoints.endpoints ++
-    BlocksEndpoints.endpoints ++
+    BlocksEndpoints.endpoints ++ NetworkParamsEndpoints.endpoints ++
     outputsEndpoints.endpoints ++
     transactionsEndpoints.endpoints
 

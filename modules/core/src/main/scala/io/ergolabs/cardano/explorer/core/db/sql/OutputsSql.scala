@@ -24,7 +24,7 @@ final class OutputsSql(implicit lh: LogHandler) {
            |  encode(o.payment_cred, 'hex'),
            |  o.value,
            |  encode(o.data_hash, 'hex'),
-           |  d.value,
+           |  d.value::text,
            |  encode(d.bytes, 'hex'),
            |  i.id,
            |  encode(ti.hash, 'hex'),
@@ -52,7 +52,7 @@ final class OutputsSql(implicit lh: LogHandler) {
          |  encode(o.payment_cred, 'hex'),
          |  o.value,
          |  encode(o.data_hash, 'hex'),
-         |  d.value,
+         |  d.value::text,
          |  encode(d.bytes, 'hex'),
          |  i.id,
          |  encode(ti.hash, 'hex'),
@@ -79,7 +79,7 @@ final class OutputsSql(implicit lh: LogHandler) {
          |  encode(o.payment_cred, 'hex'),
          |  o.value,
          |  encode(o.data_hash, 'hex'),
-         |  d.value,
+         |  d.value::text,
          |  encode(d.bytes, 'hex'),
          |  i.id,
          |  encode(ti.hash, 'hex'),
@@ -91,7 +91,7 @@ final class OutputsSql(implicit lh: LogHandler) {
          |left join tx ti on ti.id = i.tx_in_id
          |left join datum d on d.hash = o.data_hash
          |left join script s on s.id = o.reference_script_id
-         |where t.hash = $txHash
+         |where t.hash = decode($txHash, 'hex')
          |""".stripMargin.query
 
   def getByTxIds(txIds: NonEmptyList[Long]): Query0[Output] = {
@@ -107,7 +107,7 @@ final class OutputsSql(implicit lh: LogHandler) {
            |  encode(o.payment_cred, 'hex'),
            |  o.value,
            |  encode(o.data_hash, 'hex'),
-           |  d.value,
+           |  d.value::text,
            |  encode(d.bytes, 'hex'),
            |  i.id,
            |  encode(ti.hash, 'hex'),
@@ -135,7 +135,7 @@ final class OutputsSql(implicit lh: LogHandler) {
          |  encode(o.payment_cred, 'hex'),
          |  o.value,
          |  encode(o.data_hash, 'hex'),
-         |  d.value,
+         |  d.value::text,
          |  encode(d.bytes, 'hex'),
          |  null,
          |  null,
@@ -163,7 +163,7 @@ final class OutputsSql(implicit lh: LogHandler) {
          |  encode(o.payment_cred, 'hex'),
          |  o.value,
          |  encode(o.data_hash, 'hex'),
-         |  d.value,
+         |  d.value::text,
          |  encode(d.bytes, 'hex'),
          |  i.id,
          |  encode(ti.hash, 'hex'),
@@ -191,7 +191,7 @@ final class OutputsSql(implicit lh: LogHandler) {
          |  encode(o.payment_cred, 'hex'),
          |  o.value,
          |  encode(o.data_hash, 'hex'),
-         |  d.value,
+         |  d.value::text,
          |  encode(d.bytes, 'hex'),
          |  null,
          |  null,
@@ -225,7 +225,7 @@ final class OutputsSql(implicit lh: LogHandler) {
          |  encode(o.payment_cred, 'hex'),
          |  o.value,
          |  encode(o.data_hash, 'hex'),
-         |  d.value,
+         |  d.value::text,
          |  encode(d.bytes, 'hex'),
          |  null,
          |  null,
@@ -235,15 +235,15 @@ final class OutputsSql(implicit lh: LogHandler) {
          |left join block b on b.id = t.block_id
          |left join datum d on d.hash = o.data_hash
          |left join script s on s.id = o.reference_script_id
-         |where o.address = $addr and NOT EXISTS (select id from tx_in where tx_out_id = o.tx_id and tx_out_index = o.index)
-         |offset $offset limit $limit
+         |where ${AddressFilter(addr)} and NOT EXISTS (select id from tx_in where tx_out_id = o.tx_id and tx_out_index = o.index)
+         |order by o.id offset $offset limit $limit
          |""".stripMargin.query
 
   def countUnspentByAddr(addr: Addr): Query0[Int] =
     sql"""
          |select count(o.id) from tx_out o
          |left join tx_in i on i.tx_out_id = o.tx_id and i.tx_out_index = o.index
-         |where o.address = $addr and i.id is null
+         |where ${AddressFilter(addr)} and i.id is null
          |""".stripMargin.query
 
   def getUnspentByPCred(pcred: PaymentCred, offset: Int, limit: Int, ordering: SortOrder): Query0[Output] = {
@@ -259,7 +259,7 @@ final class OutputsSql(implicit lh: LogHandler) {
            |  encode(o.payment_cred, 'hex'),
            |  o.value,
            |  encode(o.data_hash, 'hex'),
-           |  d.value,
+           |  d.value::text,
            |  encode(d.bytes, 'hex'),
            |  null,
            |  null,
@@ -294,7 +294,7 @@ final class OutputsSql(implicit lh: LogHandler) {
          |  encode(o.payment_cred, 'hex'),
          |  o.value,
          |  encode(o.data_hash, 'hex'),
-         |  d.value,
+         |  d.value::text,
          |  encode(d.bytes, 'hex'),
          |  null,
          |  null,
@@ -322,84 +322,43 @@ final class OutputsSql(implicit lh: LogHandler) {
          |where ma.policy = decode(${asset.policyId.value}, 'hex') and ma.name = decode(${asset.name.value}, 'escape') and i.id is null
          |""".stripMargin.query
 
+  // Bind asset names, policies and credentials as parameters, including searches
+  // with several assets. Each asset must match its own (policy, name) pair.
+  private def searchFilter(
+    pcred: PaymentCred, all: Option[List[AssetRef]], any: Option[List[AssetRef]]
+  ): Fragment = {
+    def contains(a: AssetRef): Fragment =
+      fr"""exists (
+             select 1 from ma_tx_out m join multi_asset ma on ma.id = m.ident
+             where m.tx_out_id = o.id and ma.policy = decode(${a.policyId.value}, 'hex')
+               and ma.name = decode(${a.name.value}, 'escape')
+           )"""
+    val base = fr"""where o.payment_cred = decode($pcred, 'hex')
+                    and not exists (select 1 from tx_in i
+                        where i.tx_out_id = o.tx_id and i.tx_out_index = o.index)"""
+    val required = all.getOrElse(Nil).foldLeft(base)((f, a) => f ++ fr"and" ++ contains(a))
+    any.getOrElse(Nil).map(contains).reduceOption(_ ++ fr"or" ++ _) match {
+      case Some(f) => required ++ fr"and (" ++ f ++ fr")"
+      case None    => required
+    }
+  }
+
   def searchUnspent(
-    pcred: PaymentCred,
-    containsAllOf: Option[List[AssetRef]],
-    containsAnyOf: Option[List[AssetRef]],
-    offset: Int,
-    limit: Int
+    pcred: PaymentCred, containsAllOf: Option[List[AssetRef]], containsAnyOf: Option[List[AssetRef]],
+    offset: Int, limit: Int
   ): Query0[Output] =
-    const(s"""
-      |select distinct on (o.id)
-      |  o.id,
-      |  o.tx_id,
-      |  encode(b.hash, 'hex'),
-      |  encode(t.hash, 'hex'),
-      |  o.index,
-      |  o.address,
-      |  encode(o.payment_cred, 'hex'),
-      |  o.value,
-      |  encode(o.data_hash, 'hex'),
-      |  d.value,
-      |  encode(d.bytes, 'hex'),
-      |  null,
-      |  null,
-      |  encode(s.hash, 'hex')
-      |from tx_out o
-      |left join tx t on t.id = o.tx_id
-      |left join block b on b.id = t.block_id
-      |left join tx_in i on i.tx_out_id = o.tx_id and i.tx_out_index = o.index
-      |left join ma_tx_out a on a.tx_out_id = o.id
-      |left join multi_asset ma on ma.id = a.ident
-      |left join datum d on d.hash = o.data_hash
-      |left join script s on s.id = o.reference_script_id
-      |${containsAllOf.map(innerJoinAllOfAssets("au", "o", _)).getOrElse("")}
-      |where
-      |  i.id is null and
-      |  o.payment_cred = decode('$pcred', 'hex') ${if (containsAnyOf.isDefined) "and" else ""}
-      |  ${containsAnyOf.map(as => s"ma.policy in (${as.map(s => s"decode('${s.policyId}', 'hex')").mkString(", ")}) and").getOrElse("")}
-      |  ${containsAnyOf.map(as => s"ma.name in (${as.map(s => s"'${s.name}'").mkString(", ")})").getOrElse("")}
-      |offset $offset limit $limit
-      |""".stripMargin).query
+    (fr"""select o.id, o.tx_id, encode(b.hash, 'hex'), encode(t.hash, 'hex'),
+                 o.index, o.address, encode(o.payment_cred, 'hex'), o.value,
+                 encode(o.data_hash, 'hex'), d.value::text, encode(d.bytes, 'hex'),
+                 null, null, encode(s.hash, 'hex')
+          from tx_out o join tx t on t.id = o.tx_id join block b on b.id = t.block_id
+          left join datum d on d.hash = o.data_hash
+          left join script s on s.id = o.reference_script_id""" ++
+      searchFilter(pcred, containsAllOf, containsAnyOf) ++
+      fr"order by o.id offset $offset limit $limit").query
 
   def countUnspent(
-    pcred: PaymentCred,
-    containsAllOf: Option[List[AssetRef]],
-    containsAnyOf: Option[List[AssetRef]]
+    pcred: PaymentCred, containsAllOf: Option[List[AssetRef]], containsAnyOf: Option[List[AssetRef]]
   ): Query0[Int] =
-    const(s"""
-             |select count(distinct o.id)
-             |from tx_out o
-             |left join tx_in i on i.tx_out_id = o.tx_id and i.tx_out_index = o.index
-             |left join ma_tx_out a on a.tx_out_id = o.id
-             |left join multi_asset ma on ma.id = a.ident
-             |${containsAllOf.map(innerJoinAllOfAssets("au", "o", _)).getOrElse("")}
-             |where
-             |  i.id is null and
-             |  o.payment_cred = decode('$pcred', 'hex') ${if (containsAnyOf.isDefined) "and" else ""}
-             |  ${containsAnyOf.map(as => s"ma.policy in (${as.map(s => s"decode('${s.policyId}', 'hex')").mkString(", ")}) and").getOrElse("")}
-             |  ${containsAnyOf.map(as => s"ma.name in (${as.map(s => s"'${s.name}'").mkString(", ")})").getOrElse("")}
-             |""".stripMargin).query
-
-  private def innerJoinAllOfAssets(
-    as: String,
-    tableAlias: String,
-    containsAllOf: List[AssetRef]
-  ): String =
-    s"""
-       |inner join (
-       |  select a0.tx_out_id from ma_tx_out a0
-       |  ${containsAllOf.zipWithIndex.tail
-      .map { case (_, ix) => s"inner join ma_tx_out a$ix on a0.tx_out_id = a$ix.tx_out_id" }
-      .mkString("\n")}
-       |${containsAllOf.zipWithIndex
-      .map { case (_, ix) => s"inner join multi_asset ma$ix on ma$ix.id = a$ix.ident" }
-      .mkString("\n")}
-       |  where ${containsAllOf.zipWithIndex
-      .map { case (a, ix) =>
-        s"ma$ix.policy = decode('${a.policyId}', 'hex') and ma$ix.name = '${a.name}'"
-      }
-      .mkString(" and ")}
-       |) as $as on $as.tx_out_id = $tableAlias.id
-       |""".stripMargin
+    (fr"select count(*) from tx_out o" ++ searchFilter(pcred, containsAllOf, containsAnyOf)).query
 }

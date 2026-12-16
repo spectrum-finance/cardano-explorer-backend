@@ -20,7 +20,7 @@ trait NetworkParamsRepo[F[_]] {
 
   def getLastEpochParams: F[EpochParams]
 
-  def getCostModel(costModelId: Int): F[String]
+  def getCostModel(costModelId: Long): F[String]
 }
 
 object NetworkParamsRepo {
@@ -43,7 +43,7 @@ object NetworkParamsRepo {
     def getLastEpochParams: ConnectionIO[EpochParams] =
       sql.getLastEpochParams.unique
 
-    def getCostModel(costModelId: Int): ConnectionIO[String] =
+    def getCostModel(costModelId: Long): ConnectionIO[String] =
       sql.getCostModel(costModelId).unique
   }
 }

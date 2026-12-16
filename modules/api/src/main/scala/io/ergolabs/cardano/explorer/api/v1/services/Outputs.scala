@@ -102,7 +102,7 @@ object Outputs {
             assets <- assets.getByOutputIds(ids)
             xs = TxOutput.inflateBatch(os, assets)
           } yield Items(xs, total)
-        case None => Items.empty[TxOutput].pure
+        case None => Items(List.empty[TxOutput], total).pure
       }
 
     private def getBatch(os: List[DbOutput]): D[List[TxOutput]] =

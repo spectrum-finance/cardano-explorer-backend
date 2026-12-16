@@ -16,6 +16,8 @@ import tofu.syntax.monadic._
 @derive(representableK)
 trait RedeemerRepo[F[_]] {
 
+  def getByIds(ids: NonEmptyList[Long]): F[List[Redeemer]]
+
   def getByTxId(txId: Long): F[List[Redeemer]]
 
   def getByTxIds(txIds: NonEmptyList[Long]): F[List[Redeemer]]
@@ -32,6 +34,9 @@ object RedeemerRepo {
     }
 
   final class LiveCIO(sql: RedeemerSql) extends RedeemerRepo[ConnectionIO] {
+
+    def getByIds(ids: NonEmptyList[Long]): ConnectionIO[List[Redeemer]] =
+      sql.getByIds(ids).to[List]
 
     def getByTxId(txId: Long): ConnectionIO[List[Redeemer]] =
       sql.getByTxId(txId).to[List]

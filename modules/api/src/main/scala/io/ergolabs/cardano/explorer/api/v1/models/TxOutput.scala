@@ -22,7 +22,7 @@ final case class TxOutput(
   data: Option[Json],
   dataBin: Option[Bytea],
   spentByTxHash: Option[TxHash],
-  refScriptHash: Option[Hash32]
+  refScriptHash: Option[Hash28]
 )
 
 object TxOutput {
@@ -51,9 +51,7 @@ object TxOutput {
       .modify(_.spentByTxHash)(
         _.description("The hash of the transaction that spent this output. (`null` for unspent outputs)")
       )
-      .modify(_.spentByTxHash)(
-        _.description("The hash of ref.input")
-      )
+      .modify(_.refScriptHash)(_.description("The hash of the reference script on this output."))
 
   def inflate(out: Output, assets: List[Asset]): TxOutput = {
     TxOutput(

@@ -9,10 +9,10 @@ final case class Redeemer(
   txId: Long,
   unitMem: Long,
   unitSteps: Long,
-  fee: BigInt,
+  fee: Option[BigInt],
   purpose: ScriptPurpose,
   index: Int,
-  scriptHash: Hash28,
+  scriptHash: Option[Hash28],
   data: Option[Json],
   dataBin: Option[Bytea]
 )

@@ -53,7 +53,7 @@ final class AssetsSql(implicit lh: LogHandler) {
          |left join multi_asset ma on ma.id = a.ident
          |left join tx_out o on o.id = a.tx_out_id
          |left join tx t on t.id = o.tx_id
-         |where t.hash = decode($txHash, 'escape')
+         |where t.hash = decode($txHash, 'hex')
          |""".stripMargin.query
 
   def getByOutTxIds(txIds: NonEmptyList[Long]): Query0[AssetOutput] = {
@@ -129,12 +129,11 @@ final class AssetsSql(implicit lh: LogHandler) {
          |  a.id,
          |  encode(ma.policy, 'hex'),
          |  encode(ma.name, 'escape'),
-         |  encode(ma.name, 'hex'),
          |  a.quantity,
          |  a.tx_id
          |from ma_tx_mint a
          |left join multi_asset ma on ma.id = a.ident
-         |where ma.policy = ${ref.policyId} and
+         |where ma.policy = decode(${ref.policyId.value}, 'hex') and
          |      ma.name = decode(${ref.name}, 'escape')
          |""".stripMargin.query
 }
