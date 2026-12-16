@@ -11,6 +11,9 @@ sealed abstract class ScriptPurpose(override val entryName: String) extends Enum
 object ScriptPurpose extends Enum[ScriptPurpose] {
   val values = findValues
 
+  case object Vote extends ScriptPurpose("vote")
+  case object Propose extends ScriptPurpose("propose")
+  case object Guard extends ScriptPurpose("guard")
   case object Spend extends ScriptPurpose("spend")
   case object Mint extends ScriptPurpose("mint")
   case object Cert extends ScriptPurpose("cert")

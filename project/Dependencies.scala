@@ -7,7 +7,7 @@ object Dependencies {
     val derevo          = "0.12.5"
     val catsEffect      = "2.5.3"
     val doobie          = "0.13.4"
-    val pureconfig      = "0.14.1"
+    val pureconfig      = "0.17.1"
     val tapir           = "0.18.3"
     val http4s          = "0.22.11"
     val newtype         = "0.4.3"
@@ -34,7 +34,6 @@ object Dependencies {
     val derevoCats        = "tf.tofu" %% "derevo-cats"              % V.derevo
     val derevoCatsTagless = "tf.tofu" %% "derevo-cats-tagless"      % V.derevo
     val derevoCirce       = "tf.tofu" %% "derevo-circe-magnolia"    % V.derevo
-    val derevoPureconfig  = "tf.tofu" %% "derevo-pureconfig-legacy" % V.derevo
 
     val catsEffect = "org.typelevel" %% "cats-effect" % V.catsEffect
 
@@ -44,7 +43,7 @@ object Dependencies {
 
     val mouse = "org.typelevel" %% "mouse" % V.mouse
 
-    val pureconfig = "com.github.pureconfig" %% "pureconfig-cats-effect" % V.pureconfig
+    val pureconfig = "com.github.pureconfig" %% "pureconfig" % V.pureconfig
 
     val http4sServer = "org.http4s" %% "http4s-blaze-server" % V.http4s
 

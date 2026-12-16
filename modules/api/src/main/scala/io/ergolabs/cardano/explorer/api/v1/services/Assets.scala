@@ -31,7 +31,8 @@ object Assets {
           mintEvents
             .foldLeft(none[AssetInfo]) {
               case (Some(acc), nextEvent) =>
-                Some(acc.copy(quantity = acc.quantity + nextEvent.quantity))
+                val sum = acc.quantity + nextEvent.quantity
+                Some(acc.copy(quantity = sum, jsQuantity = sum.toString))
               case (_, event) =>
                 Some(AssetInfo(event.policy, event.name, event.quantity, event.quantity.toString()))
             }

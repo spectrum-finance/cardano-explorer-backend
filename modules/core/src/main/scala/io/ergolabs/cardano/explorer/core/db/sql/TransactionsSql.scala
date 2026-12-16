@@ -60,7 +60,7 @@ class TransactionsSql(implicit lh: LogHandler) {
          |  EXTRACT(EPOCH FROM b.time)
          |from tx t
          |left join block b on b.id = t.block_id
-         |where t.block_id = $blockHeight
+         |where t.block_id = $blockHeight order by t.block_index
          |""".stripMargin.query
 
   def countByBlock(blockHeight: Int): Query0[Int] =
@@ -79,22 +79,25 @@ class TransactionsSql(implicit lh: LogHandler) {
          |  EXTRACT(EPOCH FROM b.time)
          |from tx t
          |left join block b on b.id = t.block_id
-         |left join tx_out o on o.tx_id = t.id
-         |left join tx_in i on i.tx_in_id = t.id
-         |left join tx_out io on io.tx_id = i.tx_out_id and io.index = i.tx_out_index
-         |where o.address = $addr or io.address = $addr
-         |offset $offset limit $limit
+         |inner join (
+         |  select o.tx_id from tx_out o where ${AddressFilter(addr)}
+         |  union
+         |  select i.tx_in_id from tx_in i
+         |  join tx_out o on o.tx_id = i.tx_out_id and o.index = i.tx_out_index
+         |  where ${AddressFilter(addr)}
+         |) matched on matched.tx_id = t.id
+         |order by t.id desc offset $offset limit $limit
          |""".stripMargin.query
 
   def countByAddress(addr: Addr): Query0[Int] =
     sql"""
-         |select count(distinct t.id)
-         |from tx t
-         |left join block b on b.id = t.block_id
-         |left join tx_out o on o.tx_id = t.id
-         |left join tx_in i on i.tx_in_id = t.id
-         |left join tx_out io on io.tx_id = i.tx_out_id and io.index = i.tx_out_index
-         |where o.address = $addr or io.address = $addr
+         |select count(*) from (
+         |  select o.tx_id from tx_out o where ${AddressFilter(addr)}
+         |  union
+         |  select i.tx_in_id from tx_in i
+         |  join tx_out o on o.tx_id = i.tx_out_id and o.index = i.tx_out_index
+         |  where ${AddressFilter(addr)}
+         |) matched
          |""".stripMargin.query
 
   def getByPCred(pcred: PaymentCred, offset: Int, limit: Int, ordering: SortOrder): Query0[Transaction] = {
@@ -124,12 +127,12 @@ class TransactionsSql(implicit lh: LogHandler) {
 
   def countByPCred(pcred: PaymentCred): Query0[Int] =
     sql"""
-         |select count(distinct t.id)
-         |from tx t
-         |left join block b on b.id = t.block_id
-         |left join tx_out o on o.tx_id = t.id
-         |left join tx_in i on i.tx_in_id = t.id
-         |left join tx_out io on io.tx_id = i.tx_out_id and io.index = i.tx_out_index
-         |where o.payment_cred = decode($pcred, 'hex') or io.payment_cred = decode($pcred, 'hex')
+         |select count(*) from (
+         |  select o.tx_id from tx_out o where o.payment_cred = decode($pcred, 'hex')
+         |  union
+         |  select i.tx_in_id from tx_in i
+         |  join tx_out o on o.tx_id = i.tx_out_id and o.index = i.tx_out_index
+         |  where o.payment_cred = decode($pcred, 'hex')
+         |) matched
          |""".stripMargin.query
 }

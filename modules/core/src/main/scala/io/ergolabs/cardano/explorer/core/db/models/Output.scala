@@ -1,7 +1,7 @@
 package io.ergolabs.cardano.explorer.core.db.models
 
 import io.circe.Json
-import io.ergolabs.cardano.explorer.core.types.{Addr, BlockHash, Bytea, Hash32, PaymentCred, TxHash}
+import io.ergolabs.cardano.explorer.core.types.{Addr, BlockHash, Bytea, Hash28, Hash32, PaymentCred, TxHash}
 
 final case class Output(
   id: Long,
@@ -17,5 +17,5 @@ final case class Output(
   dataBin: Option[Bytea],
   inputId: Option[Long],
   spentByTxHash: Option[TxHash],
-  refScriptHash: Option[Hash32]
+  refScriptHash: Option[Hash28]
 )

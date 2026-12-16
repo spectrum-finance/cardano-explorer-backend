@@ -12,10 +12,10 @@ import sttp.tapir.Schema
 final case class Redeemer(
   unitMem: Long,
   unitSteps: Long,
-  fee: BigInt,
+  fee: Option[BigInt],
   purpose: ScriptPurpose,
   index: Int,
-  scriptHash: Hash28,
+  scriptHash: Option[Hash28],
   data: Option[Json],
   dataBin: Option[Bytea]
 )
@@ -28,7 +28,7 @@ object Redeemer {
       .modify(_.unitMem)(_.description("The budget in Memory to run a script."))
       .modify(_.unitSteps)(_.description("The budget in Cpu steps to run a script."))
       .modify(_.fee)(_.description("The budget in fees to run a script. The fees depend on the ExUnits and the current prices."))
-      .modify(_.purpose)(_.description("What kind pf validation this redeemer is used for. It can be one of 'spend', 'mint', 'cert', 'reward'."))
+      .modify(_.purpose)(_.description("Script purpose (spend, mint, cert, reward, vote, propose or guard)."))
       .modify(_.index)(_.description("The index of the redeemer pointer in the transaction."))
       .modify(_.scriptHash)(_.description("The script hash this redeemer is used for."))
       .modify(_.data)(_.description("Redeemer data."))

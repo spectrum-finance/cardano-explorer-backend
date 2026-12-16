@@ -1,17 +1,18 @@
-FROM openjdk:8-jre-slim as builder
-RUN apt-get update && \
-    apt-get install -y --no-install-recommends apt-transport-https apt-utils bc dirmngr gnupg && \
-    echo "deb https://repo.scala-sbt.org/scalasbt/debian /" | tee -a /etc/apt/sources.list.d/sbt.list && \
-    apt-key adv --keyserver hkp://keyserver.ubuntu.com:80 --recv 2EE0EA64E40A89B84B2DF73499E82A75642AC823 && \
-    apt-get update && \
-    apt-get upgrade -y && \
-    apt-get install -y --no-install-recommends sbt
-COPY . /cardano-explorer-backend-scala
-WORKDIR /cardano-explorer-backend-scala
-RUN sbt api/assembly
-RUN mv `find . -name explorer-api-assembly-*.jar` /explorer-api.jar
-CMD ["/usr/bin/java", "-jar", "/explorer-api.jar"]
+FROM eclipse-temurin:11-jdk-jammy AS build
+WORKDIR /src
+RUN curl -fsSL --retry 4 https://repo.maven.apache.org/maven2/org/scala-sbt/sbt-launch/1.10.11/sbt-launch-1.10.11.jar -o /tmp/sbt.jar \
+    && echo 'e988d533a020e5b60ec22c3b5df4cd3e3df465f4fdc3951c63036e21483978e4  /tmp/sbt.jar' | sha256sum -c -
+COPY project/repositories build.sbt ./
+COPY project/ project/
+ENV JAVA_TOOL_OPTIONS="-XX:ActiveProcessorCount=4 -Xmx2g -Xss4m -Dsbt.override.build.repos=true -Dsbt.repository.config=/src/repositories -Dsbt.supershell=false -Dsbt.log.noformat=true"
+RUN java -jar /tmp/sbt.jar api/update
+COPY modules/ modules/
+RUN java -jar /tmp/sbt.jar api/stage
 
-FROM openjdk:8-jre-slim
-COPY --from=builder /explorer-api.jar /explorer-api.jar
-ENTRYPOINT java -jar /explorer-api.jar $0
+FROM eclipse-temurin:11-jre-jammy
+WORKDIR /opt/explorer
+COPY --from=build /src/modules/api/target/universal/stage/lib/ lib/
+RUN chmod -R a+rX /opt/explorer && install -d -o 65534 -g 65534 /var/log/cardano-explorer-backend
+USER 65534:65534
+ENTRYPOINT ["java", "-Duser.timezone=UTC", "-cp", "/opt/explorer/lib/*", "io.ergolabs.cardano.explorer.api.App"]
+CMD ["/etc/explorer-api.conf"]

@@ -4,7 +4,6 @@ import doobie.util.Put
 import doobie.{Get, Meta}
 import io.circe.Json
 import io.circe.parser.parse
-import org.postgresql.util.PGobject
 
 object instances {
 
@@ -16,15 +15,6 @@ object instances {
 
   implicit val metaBigInt: Meta[BigInt] = new Meta(getBigInt, putBigInt)
 
-  implicit val jsonMeta: Meta[Json] =
-    Meta.Advanced
-      .other[PGobject]("json")
-      .imap[Json](a => parse(a.getValue).getOrElse(Json.Null))(mkPgJson)
-
-  private def mkPgJson(a: Json) = {
-    val o = new PGobject
-    o.setType("json")
-    o.setValue(a.noSpaces)
-    o
-  }
+  // Project JSON columns as text for both jsonb and text-backed snapshots.
+  implicit val jsonGet: Get[Json] = Get[String].temap(s => parse(s).left.map(_.message))
 }

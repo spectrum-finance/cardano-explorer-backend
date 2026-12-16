@@ -1,0 +1,28 @@
+version: "2.4"
+services:
+  postgres:
+    image: postgres:17-alpine
+    environment:
+      POSTGRES_DB: cexplorer
+      POSTGRES_PASSWORD: disposable-test-database
+    tmpfs:
+      - /var/lib/postgresql/data
+    volumes:
+      - ./fixture.sql:/docker-entrypoint-initdb.d/10-fixture.sql:ro
+    healthcheck:
+      test: ["CMD", "pg_isready", "-h", "127.0.0.1", "-U", "postgres", "-d", "cexplorer"]
+      interval: 2s
+      timeout: 3s
+      retries: 20
+
+  api:
+    build:
+      context: ../..
+      dockerfile: modules/api/Dockerfile
+    depends_on:
+      postgres:
+        condition: service_healthy
+    volumes:
+      - ./explorer-api.conf:/etc/explorer-api.conf:ro
+    ports:
+      - "127.0.0.1:49851:8081"

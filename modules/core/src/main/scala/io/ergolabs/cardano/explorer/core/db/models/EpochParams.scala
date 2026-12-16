@@ -21,7 +21,7 @@ final case class EpochParams(
   monetaryExpansion: Double,
   treasuryGrowthRate: Double,
   coinsPerUtxoByte: Option[Long],
-  costModelId: Int,
+  costModelId: Option[Long],
   priceStep: Option[Double],
   priceMemory: Option[Double],
   maxTxExSteps: Option[Double],

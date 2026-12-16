@@ -2,7 +2,7 @@ import Dependencies._
 import sbt.Keys.organization
 
 lazy val commonSettings = Seq(
-  scalaVersion := "2.13.6",
+  scalaVersion := "2.13.8",
   organization := "io.ergolabs",
   version := "0.8.5",
   scalacOptions ++= commonScalacOption,
@@ -14,7 +14,7 @@ lazy val commonSettings = Seq(
     case other if other.contains("scala/annotation/nowarn.class")  => MergeStrategy.first
     case other if other.contains("scala/annotation/nowarn$.class") => MergeStrategy.first
     case other if other.contains("io.netty.versions")              => MergeStrategy.first
-    case other                                                     => (assemblyMergeStrategy in assembly).value(other)
+    case other                                                     => (assembly / assemblyMergeStrategy).value(other)
   }
 )
 
@@ -73,10 +73,11 @@ lazy val api =
         Libraries.tapirRedoc,
         Libraries.tapirDocs,
         Libraries.tapirOpenApi,
-        Libraries.derevoPureconfig,
         Libraries.pureconfig,
         Libraries.fs2Core
       )
     )
     .dependsOn(core)
     .enablePlugins(JavaAppPackaging, UniversalPlugin, DockerPlugin)
+
+ThisBuild / dependencyOverrides += "org.postgresql" % "postgresql" % "42.7.15"

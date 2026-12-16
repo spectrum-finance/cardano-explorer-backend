@@ -46,11 +46,11 @@ final class TransactionsEndpoints[F[_]](conf: RequestConfig) {
 
   def getByBlock: Endpoint[Int, HttpError, Items[Transaction], Any] =
     baseEndpoint.get
-      .in(pathPrefix / "byBlockHeight" / path[Int].description("Bloch height"))
+      .in(pathPrefix / "byBlockHeight" / path[Int].description("Database blockId from bestBlock (legacy Spectrum API)"))
       .out(jsonBody[Items[Transaction]])
       .tag(pathPrefix)
       .name("Transactions in block")
-      .description("Allow to get info transactions in block by block height")
+      .description("Look up transactions by the database blockId returned by bestBlock.")
 
   def getByAddress: Endpoint[(Addr, Paging), HttpError, Items[Transaction], Any] =
     baseEndpoint.get

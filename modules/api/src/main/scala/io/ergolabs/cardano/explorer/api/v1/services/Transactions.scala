@@ -4,7 +4,7 @@ import cats.Monad
 import cats.data.{NonEmptyList, OptionT}
 import fs2.{Chunk, Pipe, Stream}
 import io.ergolabs.cardano.explorer.api.v1.models.{Items, Paging, Transaction}
-import io.ergolabs.cardano.explorer.core.db.models.{Transaction => DbTransaction}
+import io.ergolabs.cardano.explorer.core.db.models.{Input, Redeemer, Transaction => DbTransaction}
 import io.ergolabs.cardano.explorer.core.db.repositories.RepoBundle
 import io.ergolabs.cardano.explorer.core.models.Sorting.SortOrder
 import io.ergolabs.cardano.explorer.core.types.{Addr, PaymentCred, TxHash}
@@ -44,7 +44,7 @@ object Transactions {
       (for {
         tx        <- OptionT(transactions.getByTxHash(txHash))
         ins       <- OptionT.liftF(inputs.getByTxId(tx.id))
-        redeemers <- OptionT.liftF(redeemer.getByTxId(tx.id))
+        redeemers <- OptionT.liftF(inputRedeemers(ins))
         outs      <- OptionT.liftF(outputs.getByTxId(tx.id))
         inAssets  <- OptionT.liftF(assets.getByInTxId(tx.id))
         outAssets <- OptionT.liftF(assets.getByOutTxId(tx.id))
@@ -84,12 +84,19 @@ object Transactions {
         batch <- getBatch(txs)
       } yield batch) ||> txr.trans
 
+    // The v1 response only includes input redeemers. Use the indexed primary key.
+    private def inputRedeemers(ins: List[Input]): D[List[Redeemer]] =
+      NonEmptyList.fromList(ins.flatMap(_.redeemerId).distinct) match {
+        case Some(ids) => redeemer.getByIds(ids)
+        case None      => List.empty[Redeemer].pure
+      }
+
     private def getBatch(txs: List[DbTransaction]): D[List[Transaction]] =
       NonEmptyList.fromList(txs.map(_.id)) match {
         case Some(ids) =>
           for {
             ins       <- inputs.getByTxIds(ids)
-            redeemers <- redeemer.getByTxIds(ids)
+            redeemers <- inputRedeemers(ins)
             outs      <- outputs.getByTxIds(ids)
             inAssets  <- assets.getByInTxIds(ids)
             outAssets <- assets.getByOutTxIds(ids)

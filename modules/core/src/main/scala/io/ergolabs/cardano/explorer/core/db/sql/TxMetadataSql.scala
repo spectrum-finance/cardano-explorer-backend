@@ -14,9 +14,9 @@ class TxMetadataSql(implicit lh: LogHandler) {
          |  m.tx_Id,
          |  m.key,
          |  encode(m.bytes, 'hex'),
-         |  m.json
+         |  m.json::text
          |from tx_metadata m
-         |where m.tx_Id = $txId
+         |where m.tx_Id = $txId order by m.id limit 1
          |""".stripMargin.query
 
   def getByTxIds(txIds: NonEmptyList[Long]): Query0[TxMetadata] = {
@@ -26,9 +26,9 @@ class TxMetadataSql(implicit lh: LogHandler) {
            |  m.tx_Id,
            |  m.key,
            |  encode(m.bytes, 'hex'),
-           |  m.json
+           |  m.json::text
            |from tx_metadata m
            |""".stripMargin
-    (q ++ Fragments.in(fr"where m.tx_Id", txIds)).query
+    (q ++ Fragments.in(fr"where m.tx_Id", txIds) ++ fr"order by m.id").query
   }
 }

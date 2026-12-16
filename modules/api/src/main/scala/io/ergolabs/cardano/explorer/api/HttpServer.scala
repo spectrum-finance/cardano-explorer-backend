@@ -39,7 +39,10 @@ object HttpServer {
     val allRoutesF = metricsMiddleware.middleware(txsR <+> outsR <+> blocksR <+> assetsR <+> networkR <+> docsR)
     val routes     = unliftRoutes[F, I](allRoutesF)
     val corsRoutes = CORS.policy.withAllowOriginAll(routes)
-    val api        = Router("/" -> corsRoutes).orNotFound
+    val api = conf.http.pathPrefix match {
+      case Some(prefix) => Router(prefix -> corsRoutes, "/" -> corsRoutes).orNotFound
+      case None         => Router("/" -> corsRoutes).orNotFound
+    }
     BlazeServerBuilder[I](ec).bindHttp(conf.http.port, conf.http.host).withHttpApp(api).resource
   }
 }

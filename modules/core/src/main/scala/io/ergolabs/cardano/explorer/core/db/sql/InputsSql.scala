@@ -18,15 +18,14 @@ final class InputsSql(implicit lh: LogHandler) {
          |  encode(t.hash, 'hex'),
          |  o.id,
          |  o.tx_id,
-         |  encode(b.hash, 'hex'),
+         |  encode(ob.hash, 'hex'),
          |  encode(ot.hash, 'hex'),
          |  o.index,
          |  o.address,
-         |  encode(o.address_raw, 'hex'),
          |  encode(o.payment_cred, 'hex'),
          |  o.value,
          |  encode(o.data_hash, 'hex'),
-         |  d.value,
+         |  d.value::text,
          |  encode(d.bytes, 'hex'),
          |  i.id,
          |  encode(t.hash, 'hex'),
@@ -35,8 +34,8 @@ final class InputsSql(implicit lh: LogHandler) {
          |left join tx t on t.id = i.tx_in_id
          |left join block b on b.id = t.block_id
          |left join tx ot on ot.id = i.tx_out_id
+         |left join block ob on ob.id = ot.block_id
          |left join tx_out o on o.tx_id = i.tx_out_id and o.index = i.tx_out_index
-         |left join redeemer r on r.id = i.redeemer_id
          |left join datum d on d.hash = o.data_hash
          |left join script s on s.id = o.reference_script_id
          |where i.tx_in_id = $txId
@@ -51,15 +50,14 @@ final class InputsSql(implicit lh: LogHandler) {
          |  encode(t.hash, 'hex'),
          |  o.id,
          |  o.tx_id,
-         |  encode(b.hash, 'hex'),
+         |  encode(ob.hash, 'hex'),
          |  encode(ot.hash, 'hex'),
          |  o.index,
          |  o.address,
-         |  encode(o.address_raw, 'hex'),
          |  encode(o.payment_cred, 'hex'),
          |  o.value,
          |  encode(o.data_hash, 'hex'),
-         |  d.value,
+         |  d.value::text,
          |  encode(d.bytes, 'hex'),
          |  i.id,
          |  encode(t.hash, 'hex'),
@@ -68,10 +66,11 @@ final class InputsSql(implicit lh: LogHandler) {
          |left join tx t on t.id = i.tx_in_id
          |left join block b on b.id = t.block_id
          |left join tx ot on ot.id = i.tx_out_id
+         |left join block ob on ob.id = ot.block_id
          |left join tx_out o on o.tx_id = i.tx_out_id and o.index = i.tx_out_index
          |left join datum d on d.hash = o.data_hash
          |left join script s on s.id = o.reference_script_id
-         |where t.hash = $txHash
+         |where t.hash = decode($txHash, 'hex')
          |""".stripMargin.query[Input]
 
   def getByTxIds(txIds: NonEmptyList[Long]): Query0[Input] = {
@@ -84,15 +83,14 @@ final class InputsSql(implicit lh: LogHandler) {
            |  encode(t.hash, 'hex'),
            |  o.id,
            |  o.tx_id,
-           |  encode(b.hash, 'hex'),
+           |  encode(ob.hash, 'hex'),
            |  encode(ot.hash, 'hex'),
            |  o.index,
            |  o.address,
-           |  encode(o.address_raw, 'hex'),
            |  encode(o.payment_cred, 'hex'),
            |  o.value,
            |  encode(o.data_hash, 'hex'),
-           |  d.value,
+           |  d.value::text,
            |  encode(d.bytes, 'hex'),
            |  i.id,
            |  encode(t.hash, 'hex'),
@@ -101,6 +99,7 @@ final class InputsSql(implicit lh: LogHandler) {
            |left join tx t on t.id = i.tx_in_id
            |left join block b on b.id = t.block_id
            |left join tx ot on ot.id = i.tx_out_id
+           |left join block ob on ob.id = ot.block_id
            |left join tx_out o on o.tx_id = i.tx_out_id and o.index = i.tx_out_index
            |left join datum d on d.hash = o.data_hash
            |left join script s on s.id = o.reference_script_id
